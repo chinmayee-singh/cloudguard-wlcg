@@ -1,0 +1,4 @@
+link_type,available_links,fault_events,events_per_link
+access,139,3964,28.51798561151079
+backbone,10,565,56.5
+peer,149,1634,10.966442953020135
