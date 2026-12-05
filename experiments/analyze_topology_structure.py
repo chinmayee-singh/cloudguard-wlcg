@@ -33,16 +33,25 @@ def generate_small_world(seed):
 
 
 def generate_random(seed):
+    """Generate a connected random graph using a seed-specific retry sequence."""
+
     for attempt in range(100):
+        candidate_seed = seed * 1000 + attempt
+
         graph = nx.gnm_random_graph(
             N_NODES,
             TARGET_EDGES,
-            seed=seed + attempt,
+            seed=candidate_seed,
         )
+
         if nx.is_connected(graph):
+            graph.graph["requested_seed"] = seed
+            graph.graph["generator_seed"] = candidate_seed
             return graph
 
-    raise RuntimeError("Could not generate connected random graph")
+    raise RuntimeError(
+        f"Could not generate a connected random graph for seed {seed}"
+    )
 
 
 def get_topology(family, seed):
@@ -70,15 +79,14 @@ def characterize(graph, family, seed):
     degree_std = degrees.std()
 
     try:
-        assortativity = nx.degree_assortativity_coefficient(
-            graph
-        )
+        assortativity = nx.degree_assortativity_coefficient(graph)
     except (ValueError, ZeroDivisionError):
         assortativity = np.nan
 
     return {
         "topology_family": family,
         "seed": seed,
+        "generator_seed": graph.graph.get("generator_seed", seed),
         "nodes": graph.number_of_nodes(),
         "edges": graph.number_of_edges(),
         "average_degree": degree_mean,
@@ -90,9 +98,7 @@ def characterize(graph, family, seed):
         "minimum_degree": degrees.min(),
         "maximum_degree": degrees.max(),
         "average_clustering": nx.average_clustering(graph),
-        "average_shortest_path": (
-            nx.average_shortest_path_length(graph)
-        ),
+        "average_shortest_path": nx.average_shortest_path_length(graph),
         "degree_assortativity": assortativity,
     }
 
@@ -114,6 +120,12 @@ def main():
             records.append(
                 characterize(graph, family, seed)
             )
+
+            if family == "random":
+                print(
+                    f"Random topology | requested seed={seed} "
+                    f"| generator seed={graph.graph['generator_seed']}"
+                )
 
     df = pd.DataFrame(records)
 

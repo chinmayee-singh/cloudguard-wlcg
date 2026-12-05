@@ -24,37 +24,38 @@ OUTPUT_DIR = Path("reports/multi_topology_benchmark")
 
 
 def generate_scale_free(seed):
-    """Generate a Barabasi-Albert scale-free network."""
-    graph = nx.barabasi_albert_graph(
+    return nx.barabasi_albert_graph(
         n=N_NODES,
         m=2,
         seed=seed,
     )
-    return graph
 
 
 def generate_small_world(seed):
-    """Generate a connected Watts-Strogatz small-world network."""
-    graph = nx.connected_watts_strogatz_graph(
+    return nx.connected_watts_strogatz_graph(
         n=N_NODES,
         k=4,
         p=0.10,
         tries=100,
         seed=seed,
     )
-    return graph
 
 
 def generate_random(seed):
-    """Generate a connected random graph with approximately 298 edges."""
+    """Generate a connected random graph with a seed-specific retry sequence."""
+
     for attempt in range(100):
+        candidate_seed = seed * 1000 + attempt
+
         graph = nx.gnm_random_graph(
             n=N_NODES,
             m=TARGET_EDGES,
-            seed=seed + attempt,
+            seed=candidate_seed,
         )
 
         if nx.is_connected(graph):
+            graph.graph["requested_seed"] = seed
+            graph.graph["generator_seed"] = candidate_seed
             return graph
 
     raise RuntimeError(
@@ -108,7 +109,6 @@ def calculate_correlations(df):
     ]
 
     for keys, group in df.groupby(grouping):
-
         correlation = group[
             [
                 "root_mean_endpoint_degree",
@@ -145,9 +145,7 @@ def main():
     print("=" * 70)
 
     for family in families:
-
         for topology_seed in TOPOLOGY_SEEDS:
-
             topology = generate_topology_family(
                 family,
                 topology_seed,
@@ -171,18 +169,20 @@ def main():
                 f"edges={len(edges)}"
             )
 
+            if family == "random":
+                print(
+                    "  Random generator seed:",
+                    topology.graph["generator_seed"],
+                )
+
             for probability in PROBABILITIES:
-
                 for mode in MODES:
-
                     print(
                         f"  p={probability}, mode={mode}"
                     )
 
                     for simulation_seed in SIMULATION_SEEDS:
-
                         for root_edge in edges:
-
                             result = simulate_fault_propagation(
                                 topology=topology,
                                 initial_faults=[root_edge],
@@ -224,7 +224,6 @@ def main():
         index=False,
     )
 
-    # Overall cascade statistics.
     overall = (
         df.groupby([
             "topology_family",
@@ -248,7 +247,6 @@ def main():
         index=False,
     )
 
-    # Correlations for each topology seed and simulation seed.
     correlation_df = calculate_correlations(df)
 
     correlation_df.to_csv(
@@ -271,7 +269,6 @@ def main():
         index=False,
     )
 
-    # Cascade size by root link type.
     link_summary = (
         df.groupby([
             "topology_family",
@@ -288,7 +285,6 @@ def main():
         index=False,
     )
 
-    # Paired comparison of propagation modes.
     paired = correlation_df.pivot_table(
         index=[
             "topology_family",
@@ -319,24 +315,16 @@ def main():
         index=False,
     )
 
-    print("\n" + "=" * 70)
-    print("CASCADE SUMMARY")
-    print("=" * 70)
+    print("\nCASCADE SUMMARY")
     print(overall.to_string(index=False))
 
-    print("\n" + "=" * 70)
-    print("DEGREE CORRELATION SUMMARY")
-    print("=" * 70)
+    print("\nDEGREE CORRELATION SUMMARY")
     print(correlation_summary.to_string(index=False))
 
-    print("\n" + "=" * 70)
-    print("PAIRED CORRELATION REDUCTION")
-    print("=" * 70)
+    print("\nPAIRED CORRELATION REDUCTION")
     print(paired_summary.to_string(index=False))
 
-    print("\n" + "=" * 70)
-    print("CASCADE SIZE BY ROOT LINK TYPE")
-    print("=" * 70)
+    print("\nCASCADE SIZE BY ROOT LINK TYPE")
     print(link_summary.to_string(index=False))
 
     print("\nExperiment completed.")
