@@ -42,3 +42,12 @@ data/processed/*
 # Keep directory placeholders
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+
+# Generated synthetic datasets
+data/synthetic/*.parquet
+
+# Trained model artifacts
+models/*
+!models/.gitkeep
+
+data/synthetic/*.png
