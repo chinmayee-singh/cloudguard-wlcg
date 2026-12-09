@@ -308,7 +308,7 @@ Generated datasets, model artefacts, and experiment reports are maintained separ
 ### Clone the repository
 
 ```bash
-git clone <https://github.com/chinmayee-singh/wlcg-gnn-fault-predictor>
+git clone https://github.com/chinmayee-singh/wlcg-gnn-fault-predictor.git wlcg-fault-lens
 cd wlcg-fault-lens
 ```
 

@@ -19,10 +19,11 @@ dist/
 *.egg-info/
 
 # Generated data and models
-data/processed/
+data/processed/*
+!data/processed/xgboost_baseline_metrics.csv
 data/synthetic/*.parquet
 data/synthetic/*.png
-models/
+models/baseline/
 '@ | Set-Content -Encoding utf8 .gitignore
 
 git add .gitignore
