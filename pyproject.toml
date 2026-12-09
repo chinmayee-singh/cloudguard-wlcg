@@ -15,7 +15,10 @@ dependencies = [
     "networkx",
     "matplotlib",
     "scikit-learn",
-    "xgboost"
+    "xgboost",
+    "fastapi",
+    "uvicorn[standard]",
+    "httpx"
 ]
 
 [tool.setuptools.packages.find]
