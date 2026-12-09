@@ -1,0 +1,3 @@
+method,matched_security_events,matched_operational_alerts,associations,unmatched_security_events,unmatched_operational_alerts
+graph_aware,17,17,17,43,885
+time_only,56,56,56,4,846

@@ -1,0 +1,2 @@
+affected_service,baseline_infrastructure,mitigated_infrastructure,infrastructure_nodes_isolated,infrastructure_nodes_avoided,blast_radius_reduction_pct
+storage_site_01,12,1,1,11,91.66666666666666

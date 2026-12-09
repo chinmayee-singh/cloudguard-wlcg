@@ -1,0 +1,5 @@
+,matched_security_events,matched_security_events,matched_security_events,matched_security_events,link_level_associations,link_level_associations,link_level_associations,link_level_associations,unique_operational_alerts,unique_operational_alerts,unique_operational_alerts,unique_operational_alerts,unmatched_security_events,unmatched_security_events,unmatched_security_events,unmatched_security_events,unmatched_operational_alerts,unmatched_operational_alerts,unmatched_operational_alerts,unmatched_operational_alerts
+,mean,std,min,max,mean,std,min,max,mean,std,min,max,mean,std,min,max,mean,std,min,max
+method,,,,,,,,,,,,,,,,,,,,
+graph_aware,15.866666666666667,2.1929877797878525,11,19,19.3,2.7310475443783786,14,25,19.3,2.7310475443783786,14,25,44.13333333333333,2.192987779787851,41,49,882.7,2.731047544378381,877,888
+time_only,55.63333333333333,0.49013251785356093,55,56,353.0,0.0,353,353,353.0,0.0,353,353,4.366666666666666,0.490132517853561,4,5,549.0,0.0,549,549

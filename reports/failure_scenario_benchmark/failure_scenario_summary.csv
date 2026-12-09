@@ -1,0 +1,6 @@
+,blast_radius_reduction_pct,blast_radius_reduction_pct,blast_radius_reduction_pct,blast_radius_reduction_pct,infrastructure_nodes_avoided,infrastructure_nodes_avoided,infrastructure_nodes_avoided,infrastructure_nodes_avoided,target_service_unavailable,target_service_unavailable,target_service_unavailable,target_service_unavailable,collateral_service_outages,collateral_service_outages,collateral_service_outages,collateral_service_outages,unavailable_services_count,unavailable_services_count,unavailable_services_count,unavailable_services_count,edges_removed,edges_removed,edges_removed,edges_removed,connected_components_after,connected_components_after,connected_components_after,connected_components_after
+,mean,std,min,max,mean,std,min,max,mean,std,min,max,mean,std,min,max,mean,std,min,max,mean,std,min,max,mean,std,min,max
+strategy,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+host_isolation,100.0,0.0,100.0,100.0,25.625,8.696263565463044,11,35,1.0,0.0,True,True,0.25,0.4385290096535146,0,1,1.25,0.4385290096535146,1,2,10.0,7.337993857053428,1,18,2.625,0.49029033784546,2,3
+no_mitigation,0.0,0.0,0.0,0.0,0.0,0.0,0,0,0.0,0.0,False,False,0.0,0.0,0,0,0.0,0.0,0,0,0.0,0.0,0,0,1.0,0.0,1,1
+service_isolation,0.0,0.0,0.0,0.0,0.0,0.0,0,0,1.0,0.0,True,True,0.0,0.0,0,0,1.0,0.0,1,1,1.0,0.0,1,1,2.0,0.0,2,2

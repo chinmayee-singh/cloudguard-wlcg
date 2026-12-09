@@ -1,0 +1,9 @@
+service,alert_count,impacted_services,baseline_infrastructure,mitigated_infrastructure,nodes_avoided,blast_radius_reduction_pct
+authentication,32,4,22,1,11,91.66666666666666
+compute_site_01,37,1,36,1,18,94.73684210526315
+compute_site_02,40,1,36,1,18,94.73684210526315
+data_transfer,32,4,30,1,2,66.66666666666666
+monitoring,40,4,22,1,11,91.66666666666666
+scheduler,39,3,36,1,18,94.73684210526315
+storage_site_01,34,3,12,1,1,50.0
+storage_site_02,24,2,19,1,1,50.0

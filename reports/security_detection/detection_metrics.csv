@@ -1,0 +1,4 @@
+method,precision,recall,f1,pr_auc,false_positive_rate,detected_anomalies,actual_anomalies
+Rule-based,1.0,1.0,1.0,1.0,0.0,150,150
+Isolation Forest,1.0,0.9866666666666667,0.9932885906040269,1.0,0.0,148,150
+Combined,1.0,1.0,1.0,1.0,0.0,150,150

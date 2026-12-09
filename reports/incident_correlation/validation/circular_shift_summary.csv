@@ -1,0 +1,5 @@
+,matched_security_events,matched_security_events,matched_security_events,matched_security_events,matched_operational_alerts,matched_operational_alerts,matched_operational_alerts,matched_operational_alerts,associations,associations,associations,associations
+,mean,std,min,max,mean,std,min,max,mean,std,min,max
+method,,,,,,,,,,,,
+graph_aware,15.614614614614615,3.2621941155488696,8,27,15.614614614614615,3.2621941155488696,8,27,15.614614614614615,3.2621941155488696,8,27
+time_only,54.913913913913916,2.1198074827976336,49,59,54.913913913913916,2.1198074827976336,49,59,54.913913913913916,2.1198074827976336,49,59

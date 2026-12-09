@@ -1,0 +1,9 @@
+service,mean_baseline_nodes,mean_mitigated_nodes,mean_nodes_avoided,mean_blast_radius_reduction_pct,std_blast_radius_reduction_pct
+authentication,22.0,1.0,21.0,95.45454545454545,0.0
+compute_site_01,36.0,1.0,35.0,97.22222222222221,0.0
+compute_site_02,36.0,1.0,35.0,97.22222222222221,0.0
+data_transfer,30.0,1.0,29.0,96.66666666666667,0.0
+monitoring,22.0,1.0,21.0,95.45454545454545,0.0
+scheduler,36.0,1.0,35.0,97.22222222222221,0.0
+storage_site_01,12.0,1.0,11.0,91.66666666666666,0.0
+storage_site_02,19.0,1.0,18.0,94.73684210526315,0.0
