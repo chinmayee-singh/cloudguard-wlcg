@@ -1,4 +1,5 @@
 
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -7,7 +8,12 @@ from xgboost import XGBClassifier
 from wlcg_fault_lens.models.baseline import select_features
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = Path(
+    os.environ.get(
+        "WLCG_PROJECT_ROOT",
+        Path(__file__).resolve().parents[3],
+    )
+).resolve()
 
 MODEL_DIR = PROJECT_ROOT / "models" / "xgboost"
 METRICS_PATH = (

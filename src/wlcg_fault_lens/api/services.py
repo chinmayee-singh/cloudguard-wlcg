@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +34,15 @@ from wlcg_fault_lens.topology.heterogeneous_generator import (
 )
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+# Resolve project root.
+# Local development uses the package location.
+# Docker explicitly sets WLCG_PROJECT_ROOT=/app.
+PROJECT_ROOT = Path(
+    os.environ.get(
+        "WLCG_PROJECT_ROOT",
+        Path(__file__).resolve().parents[3],
+    )
+).resolve()
 
 MODEL_DIR = PROJECT_ROOT / "models" / "xgboost"
 
@@ -91,6 +100,16 @@ def predict_operational_degradation(
     target: str,
 ) -> dict:
     """Generate operational predictions using saved XGBoost models."""
+
+    if not MODEL_DIR.is_dir():
+        raise FileNotFoundError(
+            f"XGBoost model directory not found: {MODEL_DIR}"
+        )
+
+    if not METRICS_PATH.is_file():
+        raise FileNotFoundError(
+            f"XGBoost metrics file not found: {METRICS_PATH}"
+        )
 
     dataframe = pd.DataFrame(features)
 
