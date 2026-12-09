@@ -1,4 +1,4 @@
-
+@'
 # Python
 __pycache__/
 *.py[cod]
@@ -7,47 +7,22 @@ __pycache__/
 *.so
 
 # Virtual environments
-.venv/
 venv/
-env/
+.venv/
 
-# Testing and coverage
+# Test and build artifacts
 .pytest_cache/
 .coverage
 htmlcov/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Environment variables
-.env
-.env.*
-
-# Build artifacts
 build/
 dist/
 *.egg-info/
 
-# IDE
-.vscode/
-.idea/
-
-# Logs
-*.log
-
-# Local/raw datasets
-data/raw/*
-data/processed/*
-
-# Keep directory placeholders
-!data/raw/.gitkeep
-!data/processed/.gitkeep
-
-# Generated synthetic datasets
+# Generated data and models
+data/processed/
 data/synthetic/*.parquet
-
-# Trained model artifacts
-models/*
-!models/.gitkeep
-
 data/synthetic/*.png
+models/
+'@ | Set-Content -Encoding utf8 .gitignore
+
+git add .gitignore
