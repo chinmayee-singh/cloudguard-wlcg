@@ -1,0 +1,63 @@
+﻿
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudguard-wlcg-api
+  namespace: default
+  labels:
+    app: cloudguard-wlcg-api
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: cloudguard-wlcg-api
+
+  template:
+    metadata:
+      labels:
+        app: cloudguard-wlcg-api
+
+    spec:
+      containers:
+        - name: api
+          image: wlcg-fault-lens-api:latest
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            timeoutSeconds: 5
+            periodSeconds: 5
+            failureThreshold: 36
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            timeoutSeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            timeoutSeconds: 5
+            periodSeconds: 20
+            failureThreshold: 3
