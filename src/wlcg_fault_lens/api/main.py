@@ -1,8 +1,15 @@
 
 from contextlib import asynccontextmanager
+from time import perf_counter
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from prometheus_client import make_asgi_app
+
+from wlcg_fault_lens.api.metrics import (
+    HTTP_REQUESTS,
+    HTTP_REQUEST_DURATION,
+)
 
 from wlcg_fault_lens.api.schemas import (
     CorrelationRequest,
@@ -23,7 +30,6 @@ from wlcg_fault_lens.api.services import (
     run_mitigation,
 )
 
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialize shared resources once at application startup."""
@@ -35,7 +41,6 @@ async def lifespan(app: FastAPI):
 
     app.state.infrastructure = None
     app.state.security_detector = None
-
 
 app = FastAPI(
     title="CloudGuard-WLCG API",
@@ -51,6 +56,46 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+@app.middleware("http")
+async def prometheus_metrics_middleware(
+    request: Request,
+    call_next,
+):
+    """Record HTTP request counts and processing durations."""
+
+    # Avoid counting Prometheus scrapes as application traffic.
+    if request.url.path in {"/metrics", "/metrics/"}:
+        return await call_next(request)
+
+    start_time = perf_counter()
+    status_code = 500
+
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+
+    finally:
+        duration = perf_counter() - start_time
+
+        # Use the registered route template rather than raw URLs.
+        # This prevents unbounded metric-label cardinality.
+        route = request.scope.get("route")
+        endpoint = getattr(route, "path", "__unmatched__")
+
+        HTTP_REQUESTS.labels(
+            method=request.method,
+            endpoint=endpoint,
+            http_status=str(status_code),
+        ).inc()
+
+        HTTP_REQUEST_DURATION.labels(
+            method=request.method,
+            endpoint=endpoint,
+        ).observe(duration)
+
+# Expose Prometheus metrics at /metrics.
+app.mount("/metrics", make_asgi_app())
 
 @app.exception_handler(ValueError)
 async def value_error_handler(
@@ -62,7 +107,6 @@ async def value_error_handler(
         content={"detail": str(exc)},
     )
 
-
 @app.get("/")
 def root():
     return {
@@ -71,7 +115,6 @@ def root():
         "status": "running",
         "documentation": "/docs",
     }
-
 
 @app.get("/health")
 def health(request: Request):
@@ -93,13 +136,11 @@ def health(request: Request):
         "security_detector_initialized": detector is not None,
     }
 
-
 @app.get("/topology")
 def topology(request: Request):
     return get_topology_summary(
         request.app.state.infrastructure
     )
-
 
 @app.post("/predict")
 def predict(payload: PredictionRequest):
@@ -121,7 +162,6 @@ def predict(payload: PredictionRequest):
             detail=str(exc),
         ) from exc
 
-
 @app.post("/security/detect")
 def security_detect(
     payload: SecurityDetectionRequest,
@@ -138,7 +178,6 @@ def security_detect(
             status_code=422,
             detail=str(exc),
         ) from exc
-
 
 @app.post("/impact")
 def impact(
@@ -158,7 +197,6 @@ def impact(
             detail=str(exc),
         ) from exc
 
-
 @app.post("/mitigation")
 def mitigation(
     payload: MitigationRequest,
@@ -177,7 +215,6 @@ def mitigation(
             status_code=422,
             detail=str(exc),
         ) from exc
-
 
 @app.post("/correlate")
 def correlate(

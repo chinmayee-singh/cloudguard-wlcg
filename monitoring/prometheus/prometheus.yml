@@ -1,0 +1,19 @@
+﻿global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: "cloudguard-wlcg-api"
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - "api:8000"
+
+  - job_name: "cloudguard-kubernetes-state"
+    scrape_interval: 15s
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - "cloudguard-control-plane:30080"
+        labels:
+          cluster: "cloudguard"

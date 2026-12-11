@@ -178,3 +178,20 @@ def test_empty_prediction_features_returns_422(client):
     )
 
     assert response.status_code == 422
+
+
+def test_prometheus_metrics_endpoint(client):
+    # Generate a request that should be recorded.
+    health_response = client.get("/health")
+    assert health_response.status_code == 200
+
+    # Scrape the Prometheus endpoint.
+    response = client.get("/metrics")
+
+    assert response.status_code == 200
+
+    metrics = response.text
+
+    assert "cloudguard_http_requests_total" in metrics
+    assert "cloudguard_http_request_duration_seconds" in metrics
+    assert 'endpoint="/health"' in metrics

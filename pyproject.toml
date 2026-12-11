@@ -1,6 +1,5 @@
-
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -18,8 +17,10 @@ dependencies = [
     "xgboost",
     "fastapi",
     "uvicorn[standard]",
-    "httpx"
+    "httpx",
+    "prometheus-client"
 ]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["wlcg_fault_lens*"]
