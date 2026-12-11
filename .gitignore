@@ -1,5 +1,4 @@
-@'
-# Python
+﻿# Python
 __pycache__/
 *.py[cod]
 *.pyo
@@ -24,6 +23,3 @@ data/processed/*
 data/synthetic/*.parquet
 data/synthetic/*.png
 models/baseline/
-'@ | Set-Content -Encoding utf8 .gitignore
-
-git add .gitignore

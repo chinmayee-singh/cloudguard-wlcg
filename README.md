@@ -1,8 +1,8 @@
-# CloudGuard-WLCG
+﻿# CloudGuard-WLCG
 
 **A reproducible research prototype for fault prediction, security anomaly detection, incident correlation, and graph-based resilience analysis in WLCG-inspired distributed infrastructure.**
 
-![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.13-blue)
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![FastAPI](https://img.shields.io/badge/API-FastAPI-009688)
 ![Docker](https://img.shields.io/badge/Deployment-Docker-2496ED)
 ![Kubernetes](https://img.shields.io/badge/Orchestration-Kubernetes-326CE5)
@@ -10,6 +10,8 @@
 ![Grafana](https://img.shields.io/badge/Dashboards-Grafana-F46800)
 ![Tests](https://img.shields.io/badge/Tests-183%20passed-brightgreen)
 ![Status](https://img.shields.io/badge/Status-Research%20Prototype-orange)
+
+**Repository:** https://github.com/chinmayee-singh/wlcg-gnn-fault-predictor
 
 > **Research disclaimer:** CloudGuard-WLCG is an independent research prototype evaluated using synthetic, WLCG-inspired infrastructure and telemetry. It is not an official CERN or WLCG project, is not connected to production WLCG infrastructure, and has not been validated using operational WLCG data.
 
@@ -72,6 +74,38 @@ The architecture separates the research pipeline from the service and infrastruc
 
 ---
 
+## Project Screenshots
+
+The following figures and screenshots illustrate the synthetic infrastructure, experimental results, deployment, and monitoring components.
+
+### Research and evaluation
+
+![WLCG-inspired topology](docs/screenshots/06-wlcg-topology.png)
+
+![Heterogeneous topology](docs/screenshots/07-heterogeneous-topology.png)
+
+![Degree bias analysis](docs/screenshots/08-degree-bias-analysis.png)
+
+![Cascade root-degree analysis](docs/screenshots/09-root-degree-cascade-analysis.png)
+
+![Fault prediction performance](docs/screenshots/10-fault-prediction-performance.png)
+
+![Security multi-seed evaluation](docs/screenshots/11-security-multiseed-evaluation.png)
+
+![Mitigation by service](docs/screenshots/12-mitigation-by-service.png)
+
+### Deployment and monitoring
+
+![CloudGuard API](<docs/screenshots/cloudguard api.png>)
+
+![Kubernetes deployment](<docs/screenshots/kubernates.png>)
+
+![Kubernetes deployment details](<docs/screenshots/kubernates 2.png>)
+
+![Prometheus monitoring](<docs/screenshots/prometheus.png>)
+
+---
+
 ## 3. Key Components
 
 | Component | Description |
@@ -84,9 +118,9 @@ The architecture separates the research pipeline from the service and infrastruc
 | Graph impact analysis | Estimates infrastructure and service reachability after an incident. |
 | Mitigation evaluation | Compares host isolation and service isolation strategies. |
 | REST API | Exposes the system's main capabilities through FastAPI. |
-| Containerisation | Packages the API using Docker. |
-| Orchestration | Deploys and manages API replicas using Kubernetes. |
-| Monitoring | Collects API and Kubernetes metrics using Prometheus and Grafana. |
+| Containerisation | Packages the API and supporting services using Docker. |
+| Orchestration | Deploys the API on a local Kubernetes cluster using Kind. |
+| Monitoring | Collects application and Kubernetes metrics using Prometheus and Grafana. |
 
 ---
 
@@ -105,9 +139,25 @@ The primary topology contains:
 
 The topology includes backbone, peer, and access links.
 
-A heterogeneous graph representation additionally models infrastructure entities such as sites, network links, and storage endpoints, together with their relationships.
+A heterogeneous graph representation additionally models:
 
-The project also evaluates alternative synthetic topology families, including scale-free, small-world, and random networks.
+| Entity or relationship | Count |
+|---|---:|
+| Site nodes | 150 |
+| Network-link nodes | 298 |
+| Storage-endpoint nodes | 150 |
+| Total graph nodes | 598 |
+| INCIDENT_TO relationships | 1,192 |
+| HAS_ENDPOINT relationships | 150 |
+| BELONGS_TO relationships | 150 |
+| Total relationships | 1,492 |
+
+The project also evaluates alternative synthetic topology families, including:
+
+- WLCG-inspired hierarchical topology.
+- Scale-free topology.
+- Small-world topology.
+- Random topology.
 
 All topology and telemetry data used in these experiments are synthetic.
 
@@ -125,15 +175,17 @@ Three prediction horizons are considered:
 
 The primary model is XGBoost, evaluated using chronological train, validation, and test splits.
 
+The feature-engineering pipeline includes historical and rolling telemetry features. Features that would reveal future fault state are excluded from model inputs.
+
 ### Primary evaluation results
 
 The following results correspond to the primary seed-42 experiment.
 
-| Forecast horizon | PR-AUC | F1-score |
-|---|---:|---:|
-| 15 minutes | 0.9966 | 0.9736 |
-| 30 minutes | 0.8420 | 0.8293 |
-| 60 minutes | 0.4525 | 0.5070 |
+| Forecast horizon | PR-AUC | ROC-AUC | Precision | Recall | F1-score |
+|---|---:|---:|---:|---:|---:|
+| 15 minutes | 0.9966 | 0.9999 | 0.9800 | 0.9672 | 0.9736 |
+| 30 minutes | 0.8420 | 0.9689 | 0.9602 | 0.7298 | 0.8293 |
+| 60 minutes | 0.4525 | 0.7283 | 0.8304 | 0.3649 | 0.5070 |
 
 The results indicate stronger predictive performance at shorter forecasting horizons, with performance declining as the prediction window increases.
 
@@ -161,9 +213,22 @@ An independent evaluation was conducted using a second synthetic topology and te
 
 The results show similar performance across these two synthetic realizations.
 
-However, this is an initial robustness check, not evidence of generalisation to real WLCG infrastructure. Both evaluations use the same simulator and fault-generation assumptions, and only two random seeds have been evaluated in this experiment.
+However, this is an initial robustness check, not evidence of generalisation to real WLCG infrastructure. Both evaluations use the same simulator and fault-generation assumptions, and only two random seeds have been evaluated in this prediction experiment.
 
 See [CROSS_SEED_EVALUATION.md](CROSS_SEED_EVALUATION.md) for the detailed evaluation methodology, results, interpretation, and limitations.
+
+### Fault propagation and degree bias
+
+The project also evaluates fault propagation under different propagation models:
+
+- Independent propagation.
+- Degree-normalised propagation.
+
+The experiments investigate whether highly connected root endpoints disproportionately influence simulated cascade size.
+
+In the WLCG-inspired topology, degree-normalised propagation reduces the observed association between root endpoint degree and cascade size compared with independent propagation.
+
+These results demonstrate sensitivity to the propagation assumptions and should not be interpreted as measurements of real-world failure propagation.
 
 ---
 
@@ -177,17 +242,19 @@ The security pipeline generates synthetic security events representing:
 
 Isolation Forest is trained using normal-only training events to evaluate unsupervised anomaly detection.
 
+The combined detector integrates rule-based signals and anomaly detection.
+
 ### Multi-seed evaluation
 
 For the combined detector with contamination set to 0.01, the five-seed experiment reported:
 
-| Metric | Mean |
+| Metric | Mean ± Standard Deviation |
 |---|---:|
-| Precision | 0.7757 |
-| Recall | 0.6200 |
-| F1-score | 0.6848 |
-| PR-AUC | 0.7626 |
-| False-positive rate | 0.0095 |
+| Precision | 0.7757 ± 0.0344 |
+| Recall | 0.6200 ± 0.1096 |
+| F1-score | 0.6848 ± 0.0712 |
+| PR-AUC | 0.7626 ± 0.0550 |
+| False-positive rate | 0.0095 ± 0.0022 |
 
 These results illustrate the trade-off between anomaly detection coverage and false-positive rates.
 
@@ -224,7 +291,7 @@ The mitigation experiments compare:
 
 ### Resilience benchmark
 
-A five-seed benchmark evaluated eight services across three mitigation strategies.
+A five-seed benchmark evaluated three mitigation strategies.
 
 | Strategy | Mean blast-radius reduction |
 |---|---:|
@@ -242,113 +309,168 @@ These are graph-based simulation results, not measurements of real infrastructur
 
 ## 10. Containerisation and Kubernetes
 
-CloudGuard-WLCG includes a containerised API and a local Kubernetes deployment workflow.
+The project includes Docker-based packaging and a local Kubernetes deployment using Kind.
 
 ### Docker
 
-The project provides:
+The Docker configuration packages the FastAPI application and its runtime dependencies.
 
-- A Dockerfile for building the API image.
-- Docker Compose configuration for running the API and monitoring services.
-- Health checks through the API health endpoint.
+Docker Compose is used to manage the API, Prometheus, and Grafana services.
 
 ### Kubernetes
 
-The local Kubernetes environment uses Kind and includes:
+The Kubernetes deployment uses a local Kind cluster.
 
-- API deployment with multiple replicas.
+The deployment configuration includes:
+
+- CloudGuard API deployment.
 - Kubernetes service exposure.
-- Replica scaling.
-- Pod self-healing verification.
-- Metrics Server for resource metrics.
-- kube-state-metrics for Kubernetes object-state metrics.
+- Multiple API replicas.
+- Health checks and readiness monitoring.
+- Metrics Server.
+- kube-state-metrics.
 
-The deployment was tested in a local Kind cluster. It is not a production Kubernetes deployment.
+The local deployment was used to verify:
+
+- Pod startup and readiness.
+- Deployment rollout.
+- Replica scaling.
+- Pod recovery behaviour.
+- Kubernetes resource metrics.
+
+These tests were performed in a local development environment and do not establish production-scale reliability.
 
 ### Example Kubernetes commands
 
-Apply the monitoring components:
-
-```powershell
-kubectl apply -f k8s/metrics-server.yaml
-kubectl apply -f k8s/kube-state-metrics.yaml
-```
-
-Check cluster nodes and pods:
+Check cluster nodes:
 
 ```powershell
 kubectl get nodes
+```
+
+Check deployments:
+
+```powershell
+kubectl get deployments
+```
+
+Check pods:
+
+```powershell
 kubectl get pods -A
 ```
 
-Check resource metrics:
+Check services:
+
+```powershell
+kubectl get services
+```
+
+Check resource usage:
 
 ```powershell
 kubectl top nodes
 kubectl top pods -A
 ```
 
+Check deployment rollout:
+
+```powershell
+kubectl rollout status deployment/cloudguard-wlcg-api
+```
+
 ---
 
 ## 11. Monitoring and Observability
 
-The project integrates Prometheus and Grafana for infrastructure and API observability.
+CloudGuard-WLCG integrates Prometheus and Grafana for application and infrastructure monitoring.
 
 ### Prometheus
 
-Prometheus collects:
-
-- API request counts.
-- HTTP response status metrics.
-- API request latency.
-- Kubernetes object-state metrics through kube-state-metrics.
-
-The API exposes Prometheus metrics through:
+Prometheus collects application metrics exposed by the FastAPI service through:
 
 ```text
 /metrics
 ```
 
-Kubernetes resource metrics are collected separately through Metrics Server.
+The API exposes HTTP request counters and request-duration metrics.
+
+The monitoring configuration also includes Kubernetes state metrics collected through kube-state-metrics.
 
 ### Grafana
 
-A provisioned Grafana dashboard named **CloudGuard-WLCG Overview** provides API monitoring panels:
+Grafana provides a dashboard for observing API activity and application performance.
 
-1. Total API Requests.
-2. HTTP Requests per Second.
-3. HTTP Status Codes.
-4. API Request Latency (p95).
-5. Request Count by Endpoint.
+The current dashboard focuses on application observability, including HTTP request and duration metrics.
 
-The current dashboard focuses on API observability. Kubernetes state metrics are collected by Prometheus separately and are not represented as panels in this dashboard.
+Kubernetes state metrics are collected separately and can support future dashboard extensions.
 
 ### Start the monitoring stack
+
+Ensure Docker Desktop is running.
+
+For the complete monitoring configuration, the local Kind cluster and its external Docker network must be available before starting Docker Compose.
+
+Start the services:
 
 ```powershell
 docker compose up --build -d
 ```
 
-Check running services:
+Check service status:
 
 ```powershell
 docker compose ps
 ```
 
-Access the services:
+Open the following endpoints:
 
-| Service | Local URL |
+| Service | URL |
 |---|---|
-| FastAPI | http://localhost:8000 |
-| Swagger UI | http://localhost:8000/docs |
+| CloudGuard API | http://localhost:8000 |
+| API documentation | http://localhost:8000/docs |
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 |
 
-**Important:** The Docker Compose configuration uses the external Docker network `kind`. Create and start the local Kind cluster before starting the full monitoring stack.
+Check API health:
 
-The Grafana development credentials are configured for local use. Change the default credentials and secure the deployment before exposing Grafana beyond your local machine.
+```powershell
+Invoke-RestMethod http://localhost:8000/health
+```
 
-The Metrics Server manifest includes a kubelet TLS verification workaround intended only for the local Kind environment. It should not be copied into a production cluster configuration without appropriate security review.
+Check application metrics:
+
+```powershell
+Invoke-WebRequest http://localhost:8000/metrics
+```
+
+Check Prometheus health:
+
+```powershell
+Invoke-RestMethod http://localhost:9090/-/healthy
+```
+
+Check Grafana health:
+
+```powershell
+Invoke-RestMethod http://localhost:3000/api/health
+```
+
+Check Prometheus target health:
+
+```powershell
+$targets = Invoke-RestMethod http://localhost:9090/api/v1/targets
+
+$targets.data.activeTargets |
+    Select-Object @{N="Job";E={$_.labels.job}},
+                  @{N="Health";E={$_.health}},
+                  @{N="Error";E={$_.lastError}} |
+    Format-Table -AutoSize
+```
+
+The local verification confirmed that the API and Kubernetes-state Prometheus targets were healthy.
+
+**Security note:** Configure a strong Grafana administrator password before exposing the monitoring stack beyond a local development environment. Do not commit credentials to the repository.
 
 ---
 
@@ -356,7 +478,7 @@ The Metrics Server manifest includes a kubelet TLS verification workaround inten
 
 | Technology | Purpose |
 |---|---|
-| Python 3.13 | Core implementation |
+| Python | Core implementation |
 | NetworkX | Infrastructure and dependency graphs |
 | NumPy and Pandas | Data processing |
 | PyArrow | Parquet datasets |
@@ -366,8 +488,9 @@ The Metrics Server manifest includes a kubelet TLS verification workaround inten
 | FastAPI | REST API |
 | Uvicorn | API server |
 | Docker | Containerisation |
+| Docker Compose | Local service orchestration |
 | Kubernetes | Container orchestration |
-| Kind | Local Kubernetes environment |
+| Kind | Local Kubernetes cluster |
 | Prometheus | Metrics collection |
 | Grafana | Monitoring dashboards |
 | Pytest | Automated testing |
@@ -379,56 +502,64 @@ The Metrics Server manifest includes a kubelet TLS verification workaround inten
 
 ```text
 wlcg-fault-lens/
-|
-|-- .github/
-|   `-- workflows/
-|       `-- ci.yml
-|
-|-- src/
-|   `-- wlcg_fault_lens/
-|       |-- api/
-|       |-- evaluation/
-|       |-- features/
-|       |-- fault_injection/
-|       |-- impact_analysis/
-|       |-- incident_correlation/
-|       |-- models/
-|       |-- security/
-|       |-- simulation/
-|       |-- telemetry/
-|       |-- topology/
-|       `-- visualization/
-|
-|-- data/
-|   |-- raw/
-|   |-- processed/
-|   `-- synthetic/
-|
-|-- experiments/
-|-- models/
-|   `-- xgboost/
-|
-|-- reports/
-|-- tests/
-|
-|-- k8s/
-|   |-- kube-state-metrics.yaml
-|   `-- metrics-server.yaml
-|
-|-- monitoring/
-|   |-- grafana/
-|   |   |-- dashboards/
-|   |   `-- provisioning/
-|   `-- prometheus/
-|
-|-- Dockerfile
-|-- docker-compose.yml
-|-- .dockerignore
-|-- pyproject.toml
-`-- README.md
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
+├── src/
+│   └── wlcg_fault_lens/
+│       ├── api/
+│       ├── evaluation/
+│       ├── features/
+│       ├── fault_injection/
+│       ├── impact_analysis/
+│       ├── incident_correlation/
+│       ├── models/
+│       ├── security/
+│       ├── simulation/
+│       ├── telemetry/
+│       ├── topology/
+│       └── visualization/
+│
+├── data/
+│   ├── raw/
+│   ├── processed/
+│   └── synthetic/
+│
+├── experiments/
+│
+├── k8s/
+│   ├── metrics-server.yaml
+│   └── kube-state-metrics.yaml
+│
+├── models/
+│   └── xgboost/
+│
+├── monitoring/
+│   ├── prometheus/
+│   │   └── prometheus.yml
+│   └── grafana/
+│       ├── dashboards/
+│       └── provisioning/
+│
+├── reports/
+│
+├── docs/
+│   └── screenshots/
+│
+├── tests/
+│
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
+├── .gitignore
+├── pyproject.toml
+├── CROSS_SEED_EVALUATION.md
+└── README.md
 ```
 
-Generated datasets, model artefacts, and experiment reports are maintained separately from the source code where appropriate.
+The repository contains source code, experiment scripts, selected model artefacts, evaluation reports, deployment configurations, and documentation. Generated datasets and intermediate outputs are managed separately where appropriate.
 
 ---
 
@@ -436,10 +567,10 @@ Generated datasets, model artefacts, and experiment reports are maintained separ
 
 ### Requirements
 
-- Python 3.13
-- Git
-- Docker Desktop (for containerised execution)
-- Kind and kubectl (for Kubernetes deployment)
+- Python 3.10 or newer (CI tested on Python 3.11 and 3.13).
+- Git.
+- Docker Desktop (for containerised execution).
+- Kind and kubectl (for Kubernetes deployment).
 
 ### Clone the repository
 
@@ -475,7 +606,6 @@ Open:
 - API documentation: http://localhost:8000/docs
 - OpenAPI schema: http://localhost:8000/openapi.json
 - Health check: http://localhost:8000/health
-- Prometheus metrics: http://localhost:8000/metrics
 
 ---
 
@@ -595,7 +725,7 @@ The project should therefore be interpreted as a reproducible experimental frame
 Potential extensions include:
 
 - Expand cross-seed evaluation and report mean and standard deviation across more independent runs.
-- Evaluate fault prediction across different topology families.
+- Evaluate fault prediction across additional topology families.
 - Investigate temporal and graph-based forecasting approaches.
 - Improve incident matching and statistical validation.
 - Evaluate mitigation under more realistic service-dependency and recovery models.
@@ -615,4 +745,5 @@ It is not affiliated with, endorsed by, or an official contribution to CERN or W
 
 ## License
 
-No license has been specified in this README. Add an appropriate `LICENSE` file before explicitly granting others permission to reuse, modify, or distribute the project.
+No license has been specified in this repository. Add an appropriate `LICENSE` file before explicitly granting others permission to reuse, modify, or distribute the project.
+
