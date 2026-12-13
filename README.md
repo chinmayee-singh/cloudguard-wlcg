@@ -8,7 +8,7 @@
 ![Kubernetes](https://img.shields.io/badge/Orchestration-Kubernetes-326CE5)
 ![Prometheus](https://img.shields.io/badge/Monitoring-Prometheus-E6522C)
 ![Grafana](https://img.shields.io/badge/Dashboards-Grafana-F46800)
-![Tests](https://img.shields.io/badge/Tests-183%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-195%20passed-brightgreen)
 ![Status](https://img.shields.io/badge/Status-Research%20Prototype-orange)
 
 **Repository:** https://github.com/chinmayee-singh/wlcg-gnn-fault-predictor
@@ -47,30 +47,36 @@ flowchart TD
     B --> C[Network Telemetry]
     B --> D[Security Events]
 
-    C --> E[Feature Engineering]
+    C --> E[Historical Feature Engineering]
     E --> F[Fault Prediction]
 
-    D --> G[Security Anomaly Detection]
+    C --> G[Graph Neighbour Feature Engineering]
+    G --> F
 
-    F --> H[Incident Correlation]
-    G --> H
+    D --> H[Security Anomaly Detection]
 
-    H --> I[Graph Impact Analysis]
-    I --> J[Mitigation Evaluation]
+    F --> I[Incident Correlation]
+    H --> I
 
-    J --> K[FastAPI Service]
-    K --> L[Docker Deployment]
+    I --> J[Graph Impact Analysis]
+    J --> K[Mitigation Evaluation]
 
-    L --> M[Kubernetes Deployment]
-    K --> N[Prometheus]
-    M --> O[Metrics Server]
-    M --> P[kube-state-metrics]
+    K --> L[FastAPI Service]
+    L --> M[Docker Deployment]
 
-    P --> N
-    N --> Q[Grafana Dashboard]
+    M --> N[Kubernetes Deployment]
+    L --> O[Prometheus]
+
+    N --> P[Metrics Server]
+    N --> Q[kube-state-metrics]
+
+    Q --> O
+    O --> R[Grafana Dashboard]
 ```
 
 The architecture separates the research pipeline from the service and infrastructure monitoring layers.
+
+Graph-derived neighbour telemetry features are evaluated as additional XGBoost inputs. The implementation does not use a graph neural network.
 
 ---
 
@@ -113,6 +119,7 @@ The following figures and screenshots illustrate the synthetic infrastructure, e
 | Topology generation | Generates a synthetic hierarchical network of Tier-0, Tier-1, and Tier-2 sites. |
 | Telemetry simulation | Produces time-series network telemetry and synthetic fault events. |
 | Fault prediction | Evaluates XGBoost models for predicting degradation at multiple forecasting horizons. |
+| Graph feature engineering | Calculates neighbour-link telemetry features from network topology. |
 | Security detection | Uses rule-based detection and Isolation Forest anomaly detection. |
 | Incident correlation | Compares graph-aware correlation with a time-only baseline. |
 | Graph impact analysis | Estimates infrastructure and service reachability after an incident. |
@@ -193,7 +200,65 @@ These results are specific to the synthetic data-generation and evaluation setup
 
 ---
 
-## 6. Cross-Seed and Cross-Topology Evaluation
+## 6. Graph-Derived Neighbour Telemetry Features
+
+The project evaluates whether local network topology provides additional predictive information beyond the target link's own telemetry.
+
+Five graph-derived features are calculated from measurements on links sharing either endpoint site:
+
+- Neighbour link count.
+- Mean neighbour latency.
+- Mean neighbour packet loss.
+- Mean neighbour bandwidth utilisation.
+- Mean neighbour throughput.
+
+The target link is excluded from its own neighbour aggregates.
+
+Features use measurements from the same timestamp and do not access future telemetry, fault labels, fault state, or cascade metadata.
+
+### Experimental methodology
+
+A paired comparison was performed between:
+
+1. Telemetry-only features.
+2. Telemetry plus graph-derived neighbour features.
+
+Both feature sets use the same generated datasets, chronological partitions, and seed-specific model configuration.
+
+The evaluation covers 15 random seeds (42–56) across independent and cascade-70c synthetic fault scenarios.
+
+### Mean PR-AUC comparison
+
+| Dataset | Horizon | Telemetry only | Telemetry + graph | Mean change |
+|---|---:|---:|---:|---:|
+| Independent | 15 min | 0.99642 | 0.99622 | -0.00020 |
+| Independent | 30 min | 0.84052 | 0.83807 | -0.00245 |
+| Independent | 60 min | 0.44987 | 0.44522 | -0.00465 |
+| Cascade 70c | 15 min | 0.99859 | 0.99853 | -0.00006 |
+| Cascade 70c | 30 min | 0.83381 | 0.84413 | +0.01033 |
+| Cascade 70c | 60 min | 0.43614 | 0.44480 | +0.00867 |
+
+### Interpretation
+
+Graph-derived features did not consistently improve prediction across all scenarios.
+
+The clearest improvement occurred in the 30-minute cascade scenario: PR-AUC improved in 14 of 15 seeds.
+
+The 60-minute cascade scenario improved in 12 of 15 seeds, although the paired differences were more variable.
+
+In the independent scenario, graph features did not improve mean PR-AUC at any evaluated horizon.
+
+Consequently, telemetry-only features remain the default baseline, while graph-enhanced features are retained as an experimental option.
+
+This experiment evaluates graph-derived telemetry features with XGBoost. It is not a graph neural network (GNN).
+
+The 15 seeds represent different random realisations within the same synthetic topology family. They do not represent 15 independent topology families or real WLCG deployments. No formal statistical significance claim is made from these comparisons.
+
+**Feature availability assumption:** Neighbour measurements from the same timestamp are assumed to be available when the prediction is made. Operational deployment would require validating telemetry arrival times and feature availability.
+
+---
+
+## 7. Cross-Seed and Cross-Topology Evaluation
 
 An independent evaluation was conducted using a second synthetic topology and telemetry realization.
 
@@ -232,7 +297,7 @@ These results demonstrate sensitivity to the propagation assumptions and should 
 
 ---
 
-## 7. Security Anomaly Detection
+## 8. Security Anomaly Detection
 
 The security pipeline generates synthetic security events representing:
 
@@ -262,7 +327,7 @@ The evaluation uses synthetic security events and does not establish effectivene
 
 ---
 
-## 8. Incident Correlation
+## 9. Incident Correlation
 
 The incident correlation component compares:
 
@@ -279,7 +344,7 @@ The experiment is exploratory and subject to the assumptions of its synthetic ev
 
 ---
 
-## 9. Graph Impact and Mitigation Analysis
+## 10. Graph Impact and Mitigation Analysis
 
 The impact-analysis component models infrastructure dependencies and estimates reachability after simulated incidents.
 
@@ -307,7 +372,7 @@ These are graph-based simulation results, not measurements of real infrastructur
 
 ---
 
-## 10. Containerisation and Kubernetes
+## 11. Containerisation and Kubernetes
 
 The project includes Docker-based packaging and a local Kubernetes deployment using Kind.
 
@@ -315,7 +380,7 @@ The project includes Docker-based packaging and a local Kubernetes deployment us
 
 The Docker configuration packages the FastAPI application and its runtime dependencies.
 
-Docker Compose is used to manage the API, Prometheus, and Grafana services.
+Docker Compose manages the API, Prometheus, and Grafana services.
 
 ### Kubernetes
 
@@ -381,7 +446,7 @@ kubectl rollout status deployment/cloudguard-wlcg-api
 
 ---
 
-## 11. Monitoring and Observability
+## 12. Monitoring and Observability
 
 CloudGuard-WLCG integrates Prometheus and Grafana for application and infrastructure monitoring.
 
@@ -395,7 +460,9 @@ Prometheus collects application metrics exposed by the FastAPI service through:
 
 The API exposes HTTP request counters and request-duration metrics.
 
-The monitoring configuration also includes Kubernetes state metrics collected through kube-state-metrics.
+The standard Prometheus configuration monitors the API application.
+
+A separate Kubernetes-aware configuration also scrapes Kubernetes state metrics from kube-state-metrics.
 
 ### Grafana
 
@@ -405,25 +472,53 @@ The current dashboard focuses on application observability, including HTTP reque
 
 Kubernetes state metrics are collected separately and can support future dashboard extensions.
 
-### Start the monitoring stack
+### Monitoring configurations
+
+The default Docker Compose configuration starts the API, Prometheus, and Grafana. It monitors application metrics exposed by the API.
+
+The Kubernetes-aware configuration additionally requires a running Kind cluster and its Docker network.
+
+#### Configure Grafana credentials
+
+Create a local environment file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edit `.env` and set a strong local Grafana administrator password.
+
+Do not commit `.env` or real credentials to the repository.
+
+#### Standard monitoring
 
 Ensure Docker Desktop is running.
 
-For the complete monitoring configuration, the local Kind cluster and its external Docker network must be available before starting Docker Compose.
-
-Start the services:
+Start the standard monitoring stack:
 
 ```powershell
 docker compose up --build -d
 ```
 
-Check service status:
+#### Kubernetes-aware monitoring
+
+First ensure the local Kind cluster is running and its Docker network is available.
+
+Start the Kubernetes-aware monitoring configuration:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.kind.yml up --build -d
+```
+
+This overlay uses `monitoring/prometheus/prometheus-k8s.yml` to collect both application and Kubernetes state metrics.
+
+### Check service status
 
 ```powershell
 docker compose ps
 ```
 
-Open the following endpoints:
+### Service endpoints
 
 | Service | URL |
 |---|---|
@@ -432,31 +527,31 @@ Open the following endpoints:
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 |
 
-Check API health:
+### Verify application health
 
 ```powershell
 Invoke-RestMethod http://localhost:8000/health
 ```
 
-Check application metrics:
+### Verify application metrics
 
 ```powershell
 Invoke-WebRequest http://localhost:8000/metrics
 ```
 
-Check Prometheus health:
+### Verify Prometheus health
 
 ```powershell
 Invoke-RestMethod http://localhost:9090/-/healthy
 ```
 
-Check Grafana health:
+### Verify Grafana health
 
 ```powershell
 Invoke-RestMethod http://localhost:3000/api/health
 ```
 
-Check Prometheus target health:
+### Check Prometheus target health
 
 ```powershell
 $targets = Invoke-RestMethod http://localhost:9090/api/v1/targets
@@ -468,13 +563,13 @@ $targets.data.activeTargets |
     Format-Table -AutoSize
 ```
 
-The local verification confirmed that the API and Kubernetes-state Prometheus targets were healthy.
+The application metrics target was verified in the standard Compose configuration. Kubernetes-state metrics are available through the separate Kind-aware monitoring configuration.
 
 **Security note:** Configure a strong Grafana administrator password before exposing the monitoring stack beyond a local development environment. Do not commit credentials to the repository.
 
 ---
 
-## 12. Technology Stack
+## 13. Technology Stack
 
 | Technology | Purpose |
 |---|---|
@@ -498,7 +593,7 @@ The local verification confirmed that the API and Kubernetes-state Prometheus ta
 
 ---
 
-## 13. Project Structure
+## 14. Project Structure
 
 ```text
 wlcg-fault-lens/
@@ -511,7 +606,11 @@ wlcg-fault-lens/
 │   └── wlcg_fault_lens/
 │       ├── api/
 │       ├── evaluation/
+│       │   ├── graph_feature_comparison.py
+│       │   ├── graph_feature_multiseed.py
+│       │   └── graph_feature_multiseed_extend.py
 │       ├── features/
+│       │   └── graph.py
 │       ├── fault_injection/
 │       ├── impact_analysis/
 │       ├── incident_correlation/
@@ -538,23 +637,31 @@ wlcg-fault-lens/
 │
 ├── monitoring/
 │   ├── prometheus/
-│   │   └── prometheus.yml
+│   │   ├── prometheus.yml
+│   │   └── prometheus-k8s.yml
 │   └── grafana/
 │       ├── dashboards/
 │       └── provisioning/
 │
 ├── reports/
+│   └── graph_feature_comparison/
+│       └── multi_seed/
 │
 ├── docs/
 │   └── screenshots/
 │
 ├── tests/
 │
+├── .env.example
 ├── Dockerfile
 ├── docker-compose.yml
+├── docker-compose.kind.yml
 ├── .dockerignore
 ├── .gitignore
+├── LICENSE
 ├── pyproject.toml
+├── requirements.txt
+├── requirements-dev.txt
 ├── CROSS_SEED_EVALUATION.md
 └── README.md
 ```
@@ -563,7 +670,7 @@ The repository contains source code, experiment scripts, selected model artefact
 
 ---
 
-## 14. Installation and Local Execution
+## 15. Installation and Local Execution
 
 ### Requirements
 
@@ -595,6 +702,12 @@ python -m pip install --upgrade pip
 pip install -e .
 ```
 
+For development and testing dependencies:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+```
+
 ### Run the API
 
 ```powershell
@@ -609,9 +722,17 @@ Open:
 
 ---
 
-## 15. Docker Deployment
+## 16. Docker Deployment
 
 The project includes a Dockerfile and Docker Compose configuration.
+
+### Configure environment variables
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Set a strong Grafana administrator password in `.env`.
 
 ### Build and start
 
@@ -650,11 +771,13 @@ The API is available at:
 
 Docker health checks use the `/health` endpoint.
 
-For the complete monitoring stack, ensure the local Kind cluster and its external Docker network are available before starting Compose.
+The default Compose configuration does not require a Kind cluster.
+
+For Kubernetes-aware Prometheus monitoring, use the separate Kind overlay described in Section 12.
 
 ---
 
-## 16. API Endpoints
+## 17. API Endpoints
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -672,20 +795,20 @@ Interactive request and response schemas are available through the Swagger UI at
 
 ---
 
-## 17. Testing and Continuous Integration
+## 18. Testing and Continuous Integration
 
 The project uses Pytest for automated testing.
 
 Run the complete test suite:
 
 ```powershell
-pytest -v
+python -m pytest -v
 ```
 
 Latest recorded full local test result:
 
 ```text
-183 passed, 1 warning
+195 passed, 1 warning
 ```
 
 The warning was related to a Starlette test-client dependency deprecation and did not cause test failures.
@@ -703,39 +826,41 @@ The workflow runs on pushes and pull requests targeting the `main` branch.
 
 ---
 
-## 18. Research Limitations
+## 19. Research Limitations
 
 The following limitations are important when interpreting the results:
 
 1. **Synthetic data:** The infrastructure, telemetry, faults, and security events are generated by simulation.
 2. **No production integration:** The project has not been deployed on or connected to real WLCG infrastructure.
-3. **Limited independent seeds:** Some robustness experiments use only a small number of random realizations.
+3. **Experiment-specific evaluation coverage:** The graph-feature comparison uses 15 seeds, while other experiments use different seed counts. The two-seed prediction cross-seed experiment remains an initial robustness check, not broad evidence of generalisation.
 4. **Simulator assumptions:** Results depend on the topology generator, fault-generation process, and event distributions.
 5. **Graph-based impact proxies:** Reachability and blast-radius measurements do not fully represent operational service health.
 6. **Correlation is not causation:** Incident associations do not establish causal relationships.
 7. **No operational validation:** Performance and mitigation results require validation against realistic operational data before practical deployment.
 8. **Local infrastructure testing:** Docker, Kind, and monitoring integrations have been tested in a local environment, not at production scale.
+9. **Graph-feature availability:** Same-timestamp neighbour telemetry is assumed to be available at prediction time. Operational telemetry delays have not been evaluated.
 
 The project should therefore be interpreted as a reproducible experimental framework for investigating infrastructure reliability concepts, rather than a production-ready monitoring or security system.
 
 ---
 
-## 19. Future Work
+## 20. Future Work
 
 Potential extensions include:
 
-- Expand cross-seed evaluation and report mean and standard deviation across more independent runs.
-- Evaluate fault prediction across additional topology families.
+- Expand independent-seed evaluation for security detection and mitigation.
+- Evaluate fault prediction across held-out topology families.
 - Investigate temporal and graph-based forecasting approaches.
 - Improve incident matching and statistical validation.
 - Evaluate mitigation under more realistic service-dependency and recovery models.
 - Incorporate realistic operational datasets where access and permissions allow.
 - Extend Grafana dashboards with Kubernetes resource and workload panels.
 - Improve API input validation, observability, and deployment documentation.
+- Evaluate telemetry arrival delays and missing-neighbour measurements.
 
 ---
 
-## 20. Acknowledgements
+## 21. Acknowledgements
 
 This project is an independent portfolio and research prototype inspired by the scale and distributed nature of the Worldwide LHC Computing Grid (WLCG).
 
@@ -745,5 +870,4 @@ It is not affiliated with, endorsed by, or an official contribution to CERN or W
 
 ## License
 
-No license has been specified in this repository. Add an appropriate `LICENSE` file before explicitly granting others permission to reuse, modify, or distribute the project.
-
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for the full license text.

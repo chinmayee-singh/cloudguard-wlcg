@@ -1,0 +1,77 @@
+{
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56
+  ],
+  "existing_seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "new_seeds_added": [
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56
+  ],
+  "datasets": [
+    "independent",
+    "cascade_70c"
+  ],
+  "targets": [
+    "will_degrade_15m",
+    "will_degrade_30m",
+    "will_degrade_60m"
+  ],
+  "max_horizon_steps": 12,
+  "cascade_config": {
+    "days": 7,
+    "cascades_per_day": 10,
+    "propagation_probability": 0.2,
+    "max_hops": 3,
+    "propagation_delay_steps": 1,
+    "fault_duration_steps": 3
+  },
+  "model_config": {
+    "n_estimators": 300,
+    "max_depth": 5,
+    "learning_rate": 0.05,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "min_child_weight": 3,
+    "objective": "binary:logistic",
+    "eval_metric": "aucpr",
+    "tree_method": "hist",
+    "n_jobs": 4
+  },
+  "graph_features": [
+    "neighbor_link_count",
+    "neighbor_latency_mean",
+    "neighbor_packet_loss_mean",
+    "neighbor_utilization_mean",
+    "neighbor_throughput_mean"
+  ],
+  "method": "Paired evaluation: each feature-set comparison uses the same generated dataset, temporal partitions, and seed-specific XGBoost random state. Existing seeds 42-46 were preserved; seeds 47-56 were added in a separate extension run.",
+  "data_note": "All data are synthetic and generated in memory. No existing Parquet datasets are overwritten."
+}

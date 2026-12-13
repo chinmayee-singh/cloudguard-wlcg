@@ -1,0 +1,7 @@
+dataset,target,mean_pr_auc_delta,std_pr_auc_delta,positive_seed_count,negative_seed_count,zero_delta_seed_count,seed_count
+cascade_70c,will_degrade_15m,-3.0120220173812663e-05,0.0003523131977389721,3,2,0,5
+cascade_70c,will_degrade_30m,0.009919765043230644,0.009193410312349146,4,1,0,5
+cascade_70c,will_degrade_60m,0.003318312851599392,0.011446366463099924,3,2,0,5
+independent,will_degrade_15m,-0.00038355148194364476,0.00012945067705846016,0,5,0,5
+independent,will_degrade_30m,-0.002980504011207419,0.0014211987936728885,0,5,0,5
+independent,will_degrade_60m,-0.005093592911856426,0.0016837087131840254,0,5,0,5

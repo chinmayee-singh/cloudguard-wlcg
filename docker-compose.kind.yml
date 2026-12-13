@@ -1,0 +1,12 @@
+﻿services:
+  prometheus:
+    volumes:
+      - ./monitoring/prometheus/prometheus-k8s.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - default
+      - kind
+
+networks:
+  kind:
+    external: true
+    name: kind
