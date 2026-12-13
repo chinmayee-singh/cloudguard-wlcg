@@ -6,10 +6,10 @@ build-backend = "setuptools.build_meta"
 name = "wlcg-fault-lens"
 version = "0.1.0"
 description = "Research prototype for fault prediction, security anomaly detection, and graph-based resilience analysis in WLCG-inspired infrastructure."
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 dependencies = [
-    "numpy==2.5.5",
+    "numpy==2.4.6",
     "pandas==3.1.2",
     "pyarrow==26.0.1",
     "networkx==3.7",
