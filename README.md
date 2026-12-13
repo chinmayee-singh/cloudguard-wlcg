@@ -372,79 +372,241 @@ These are graph-based simulation results, not measurements of real infrastructur
 
 ---
 
+
+
 ## 11. Containerisation and Kubernetes
 
-The project includes Docker-based packaging and a local Kubernetes deployment using Kind.
+CloudGuard-WLCG provides Docker-based packaging and a reproducible local Kubernetes deployment using [Kind](https://kind.sigs.k8s.io/).
+
+The Kubernetes setup demonstrates application deployment, health monitoring, resource metrics, service discovery, and CPU-based horizontal autoscaling.
 
 ### Docker
 
-The Docker configuration packages the FastAPI application and its runtime dependencies.
+The Dockerfile packages the FastAPI application, runtime dependencies, selected model artefacts, and baseline metrics.
 
-Docker Compose manages the API, Prometheus, and Grafana services.
+Docker Compose manages three services:
 
-### Kubernetes
+- CloudGuard API
+- Prometheus
+- Grafana
 
-The Kubernetes deployment uses a local Kind cluster.
+### Kubernetes architecture
 
-The deployment configuration includes:
+The local Kubernetes deployment includes:
 
-- CloudGuard API deployment.
-- Kubernetes service exposure.
-- Multiple API replicas.
-- Health checks and readiness monitoring.
-- Metrics Server.
-- kube-state-metrics.
+- A single-node Kind cluster.
+- A CloudGuard API Deployment with two default replicas.
+- A ClusterIP Service for internal API access.
+- Startup, readiness, and liveness probes using `/health`.
+- CPU and memory requests and limits.
+- Metrics Server for resource metrics.
+- kube-state-metrics for Kubernetes object-state metrics.
+- Horizontal Pod Autoscaler (HPA), configured for CPU utilization.
 
-The local deployment was used to verify:
+The API image is built locally and loaded into Kind. It is not pulled from a public container registry.
 
-- Pod startup and readiness.
-- Deployment rollout.
-- Replica scaling.
-- Pod recovery behaviour.
-- Kubernetes resource metrics.
+### Reproduce the Kubernetes deployment
 
-These tests were performed in a local development environment and do not establish production-scale reliability.
+#### Prerequisites
 
-### Example Kubernetes commands
+Install and start Docker Desktop, kubectl, and Kind.
 
-Check cluster nodes:
+Verify the installations:
+
+```powershell
+docker version
+kubectl version --client
+kind version
+```
+
+Run the following commands from the repository root.
+
+#### 1. Create the Kind cluster
+
+```powershell
+kind create cluster --config k8s/kind-config.yaml
+```
+
+Verify:
 
 ```powershell
 kubectl get nodes
 ```
 
-Check deployments:
+#### 2. Build and load the API image
+
+```powershell
+docker build -t wlcg-fault-lens-api:latest .
+kind load docker-image wlcg-fault-lens-api:latest --name cloudguard-wlcg
+```
+
+#### 3. Deploy the API
+
+```powershell
+kubectl apply -f k8s/deployment.yaml
+kubectl apply -f k8s/service.yaml
+```
+
+Wait for the Deployment:
+
+```powershell
+kubectl rollout status deployment/cloudguard-wlcg-api --timeout=180s
+```
+
+Verify:
 
 ```powershell
 kubectl get deployments
+kubectl get pods -l app=cloudguard-wlcg-api -o wide
+kubectl get services cloudguard-wlcg-api
 ```
 
-Check pods:
+The default configuration requests two available API replicas.
+
+#### 4. Access the API
+
+Start port forwarding:
 
 ```powershell
-kubectl get pods -A
+kubectl port-forward service/cloudguard-wlcg-api 8000:8000
 ```
 
-Check services:
+The command must remain running while accessing the API.
+
+Available endpoints:
+
+- API: http://localhost:8000
+- API documentation: http://localhost:8000/docs
+- Health check: http://localhost:8000/health
+
+#### 5. Verify deployment recovery and manual scaling
+
+Before enabling HPA, manual scaling can be demonstrated:
 
 ```powershell
-kubectl get services
+kubectl scale deployment/cloudguard-wlcg-api --replicas=3
+kubectl rollout status deployment/cloudguard-wlcg-api
+kubectl get pods -l app=cloudguard-wlcg-api
 ```
 
-Check resource usage:
+Return to two replicas:
+
+```powershell
+kubectl scale deployment/cloudguard-wlcg-api --replicas=2
+```
+
+To demonstrate pod recovery, delete one API pod:
+
+```powershell
+$pod = kubectl get pods -l app=cloudguard-wlcg-api -o jsonpath='{.items[0].metadata.name}'
+kubectl delete pod $pod
+kubectl get pods -l app=cloudguard-wlcg-api -w
+```
+
+The Deployment controller should create a replacement pod. Stop watching with `Ctrl+C`.
+
+#### 6. Install Kubernetes metrics components
+
+```powershell
+kubectl apply -f k8s/metrics-server.yaml
+kubectl apply -f k8s/kube-state-metrics.yaml
+```
+
+Wait for Metrics Server:
+
+```powershell
+kubectl rollout status deployment/metrics-server -n kube-system --timeout=180s
+```
+
+Verify resource metrics:
 
 ```powershell
 kubectl top nodes
 kubectl top pods -A
 ```
 
-Check deployment rollout:
+Metrics may take some time to become available after installation.
+
+**Local development security note:** The Metrics Server configuration uses `--kubelet-insecure-tls` and the APIService uses `insecureSkipTLSVerify: true` to simplify the local Kind setup. These are testing shortcuts, not recommended production security settings.
+
+#### 7. Configure Horizontal Pod Autoscaling
+
+Apply the HPA:
 
 ```powershell
-kubectl rollout status deployment/cloudguard-wlcg-api
+kubectl apply -f k8s/hpa.yaml
 ```
 
----
+Inspect its configuration and current status:
+
+```powershell
+kubectl get hpa
+kubectl describe hpa cloudguard-wlcg-api
+```
+
+The configured policy is:
+
+| Parameter | Value |
+|---|---:|
+| Minimum replicas | 2 |
+| Maximum replicas | 4 |
+| CPU utilization target | 70% |
+| Scale-up stabilization | 30 seconds |
+| Scale-down stabilization | 120 seconds |
+| Scale-up policy | At most 1 pod per 60 seconds |
+| Scale-down policy | At most 1 pod per 60 seconds |
+
+The HPA requires Metrics Server to provide CPU utilization metrics.
+
+Observe autoscaling:
+
+```powershell
+kubectl get hpa -w
+```
+
+HPA controls the Deployment replica count while it is active. Avoid running manual `kubectl scale` tests simultaneously.
+
+The local demonstration verified scaling from two to four replicas under CPU load, followed by a return to two replicas after the load was removed.
+
+Autoscaling behaviour depends on workload and available CPU metrics; ordinary health-check traffic does not necessarily trigger scaling.
+
+#### 8. Kubernetes monitoring with Prometheus
+
+The repository provides a separate Kubernetes-aware Prometheus configuration.
+
+After creating the Kind cluster, start the Compose services using the Kind overlay:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.kind.yml up -d
+```
+
+The overlay connects Prometheus to both the Compose network and the Kind Docker network.
+
+The Kubernetes-aware Prometheus configuration scrapes:
+
+- The CloudGuard API at `api:8000`.
+- kube-state-metrics at `cloudguard-wlcg-control-plane:30080`.
+
+The standard Compose configuration uses the application-only Prometheus configuration. The Kind overlay switches Prometheus to the Kubernetes-aware configuration.
+
+Grafana is available at http://localhost:3000.
+
+#### Cleanup
+
+To remove the local Kind cluster:
+
+```powershell
+kind delete cluster --name cloudguard-wlcg
+```
+
+To stop the Compose services:
+
+```powershell
+docker compose down
+```
+
+These deployment, recovery, monitoring, and autoscaling checks demonstrate local orchestration behaviour. They do not establish production-scale availability, multi-node resilience, or operational validation against real WLCG infrastructure.
+
 
 ## 12. Monitoring and Observability
 

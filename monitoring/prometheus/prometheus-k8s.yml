@@ -1,4 +1,4 @@
-﻿global:
+global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
@@ -14,6 +14,6 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets:
-          - "cloudguard-control-plane:30080"
+          - "cloudguard-wlcg-control-plane:30080"
         labels:
-          cluster: "cloudguard"
+          cluster: "cloudguard-wlcg"
