@@ -11,7 +11,7 @@
 ![Tests](https://img.shields.io/badge/Tests-195%20passed-brightgreen)
 ![Status](https://img.shields.io/badge/Status-Research%20Prototype-orange)
 
-**Repository:** https://github.com/chinmayee-singh/wlcg-gnn-fault-predictor
+**Repository:** https://github.com/chinmayee-singh/cloudguard-wlcg
 
 > **Research disclaimer:** CloudGuard-WLCG is an independent research prototype evaluated using synthetic, WLCG-inspired infrastructure and telemetry. It is not an official CERN or WLCG project, is not connected to production WLCG infrastructure, and has not been validated using operational WLCG data.
 
@@ -682,7 +682,7 @@ The repository contains source code, experiment scripts, selected model artefact
 ### Clone the repository
 
 ```bash
-git clone https://github.com/chinmayee-singh/wlcg-gnn-fault-predictor.git wlcg-fault-lens
+git clone https://github.com/chinmayee-singh/cloudguard-wlcg.git wlcg-fault-lens
 cd wlcg-fault-lens
 ```
 
@@ -822,7 +822,7 @@ GitHub Actions runs the automated test suite across:
 
 The workflow runs on pushes and pull requests targeting the `main` branch.
 
-[View GitHub Actions](https://github.com/chinmayee-singh/wlcg-gnn-fault-predictor/actions)
+[View GitHub Actions](https://github.com/chinmayee-singh/cloudguard-wlcg/actions)
 
 ---
 
