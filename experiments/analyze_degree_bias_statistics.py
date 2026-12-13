@@ -10,6 +10,15 @@ ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "reports" / "multi_topology_benchmark" / "degree_group_by_seed.csv"
 OUTPUT_DIR = ROOT / "reports" / "multi_topology_benchmark"
 
+# Percentage reductions are not meaningful when the original propagation-rate
+# gap is extremely small. A threshold of 0.01 means one percentage point
+# when propagation_rate is represented as a fraction.
+MIN_BASELINE_GAP = {
+    "mean_cascade_size": 0.0,
+    "mean_propagated_links": 0.0,
+    "propagation_rate": 0.01,
+}
+
 
 def confidence_interval(values):
     """Return mean and 95% t-based confidence interval."""
@@ -52,7 +61,6 @@ def main():
     if missing:
         raise ValueError(f"Missing required columns: {sorted(missing)}")
 
-    # One row per topology seed, probability, mode and degree group.
     metrics = [
         "mean_cascade_size",
         "mean_propagated_links",
@@ -77,9 +85,9 @@ def main():
     seed_rows = []
 
     for metric in metrics:
-        for group in ["low", "high"]:
-            if (metric, group) not in wide.columns:
-                wide[(metric, group)] = np.nan
+        for group_name in ["low", "high"]:
+            if (metric, group_name) not in wide.columns:
+                wide[(metric, group_name)] = np.nan
 
         differences = wide[(metric, "high")] - wide[(metric, "low")]
 
@@ -118,17 +126,28 @@ def main():
 
     paired = paired.dropna(
         subset=["independent", "degree_normalized"]
-    )
+    ).copy()
 
     paired["gap_reduction"] = (
         paired["independent"] - paired["degree_normalized"]
     )
 
-    paired["gap_reduction_pct"] = np.where(
-        paired["independent"] > 0,
-        100 * paired["gap_reduction"] / paired["independent"],
-        np.nan,
-    )
+    # Keep absolute gap reductions for every valid pair.
+    # Only calculate percentages when the independent baseline is large
+    # enough to make the ratio interpretable.
+    paired["gap_reduction_pct"] = np.nan
+
+    for metric, threshold in MIN_BASELINE_GAP.items():
+        valid = (
+            paired["metric"].eq(metric)
+            & paired["independent"].gt(threshold)
+        )
+
+        paired.loc[valid, "gap_reduction_pct"] = (
+            100
+            * paired.loc[valid, "gap_reduction"]
+            / paired.loc[valid, "independent"]
+        )
 
     paired_output = OUTPUT_DIR / "degree_bias_paired_seed_comparison.csv"
     paired.to_csv(paired_output, index=False)
@@ -174,6 +193,17 @@ def main():
     print("\nSummary with 95% confidence intervals:")
     print(summary.to_string(index=False))
 
+    print("\nPercentage calculation rule:")
+    print(
+        "Percentage reductions are omitted when the independent "
+        "baseline gap is not greater than the metric-specific threshold."
+    )
+    print("Thresholds:", MIN_BASELINE_GAP)
+    print(
+        "Absolute gap reductions remain available even when "
+        "percentage reductions are undefined."
+    )
+
     print("\nFiles saved:")
     print(seed_output)
     print(paired_output)
@@ -182,7 +212,8 @@ def main():
     print(
         "\nIMPORTANT: Confidence intervals use topology seeds as "
         "the replication unit. There are only five planned topology "
-        "seeds per family, so results are exploratory."
+        "seeds per family, so results are exploratory. Small-world "
+        "results have only two seeds and should be interpreted cautiously."
     )
 
 
