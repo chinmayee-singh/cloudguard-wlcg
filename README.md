@@ -102,13 +102,13 @@ The following figures and screenshots illustrate the synthetic infrastructure, e
 
 ### Deployment and monitoring
 
-![CloudGuard API](<docs/screenshots/cloudguard api.png>)
+![CloudGuard API](docs/screenshots/cloudguard-api.png)
 
-![Kubernetes deployment](<docs/screenshots/kubernates.png>)
+![Kubernetes deployment](docs/screenshots/kubernetes.png)
 
-![Kubernetes deployment details](<docs/screenshots/kubernates 2.png>)
+![Kubernetes deployment details](docs/screenshots/kubernetes-details.png)
 
-![Prometheus monitoring](<docs/screenshots/prometheus.png>)
+![Prometheus monitoring](docs/screenshots/prometheus.png)
 
 ---
 
