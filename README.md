@@ -1,8 +1,8 @@
-﻿# CloudGuard-WLCG
+# CloudGuard-WLCG
 
 **A reproducible research prototype for fault prediction, security anomaly detection, incident correlation, and graph-based resilience analysis in WLCG-inspired distributed infrastructure.**
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
 ![FastAPI](https://img.shields.io/badge/API-FastAPI-009688)
 ![Docker](https://img.shields.io/badge/Deployment-Docker-2496ED)
 ![Kubernetes](https://img.shields.io/badge/Orchestration-Kubernetes-326CE5)
@@ -372,8 +372,6 @@ These are graph-based simulation results, not measurements of real infrastructur
 
 ---
 
-
-
 ## 11. Containerisation and Kubernetes
 
 CloudGuard-WLCG provides Docker-based packaging and a reproducible local Kubernetes deployment using [Kind](https://kind.sigs.k8s.io/).
@@ -566,7 +564,7 @@ kubectl get hpa -w
 
 HPA controls the Deployment replica count while it is active. Avoid running manual `kubectl scale` tests simultaneously.
 
-The local demonstration verified scaling from two to four replicas under CPU load, followed by a return to two replicas after the load was removed.
+During local validation, the HPA scaled the API from two to four replicas under CPU load and returned to two replicas after the load was removed.
 
 Autoscaling behaviour depends on workload and available CPU metrics; ordinary health-check traffic does not necessarily trigger scaling.
 
@@ -607,6 +605,7 @@ docker compose down
 
 These deployment, recovery, monitoring, and autoscaling checks demonstrate local orchestration behaviour. They do not establish production-scale availability, multi-node resilience, or operational validation against real WLCG infrastructure.
 
+---
 
 ## 12. Monitoring and Observability
 
@@ -758,7 +757,7 @@ The application metrics target was verified in the standard Compose configuratio
 ## 14. Project Structure
 
 ```text
-wlcg-fault-lens/
+cloudguard-wlcg/
 │
 ├── .github/
 │   └── workflows/
@@ -768,11 +767,7 @@ wlcg-fault-lens/
 │   └── wlcg_fault_lens/
 │       ├── api/
 │       ├── evaluation/
-│       │   ├── graph_feature_comparison.py
-│       │   ├── graph_feature_multiseed.py
-│       │   └── graph_feature_multiseed_extend.py
 │       ├── features/
-│       │   └── graph.py
 │       ├── fault_injection/
 │       ├── impact_analysis/
 │       ├── incident_correlation/
@@ -786,16 +781,24 @@ wlcg-fault-lens/
 ├── data/
 │   ├── raw/
 │   ├── processed/
+│   │   └── xgboost_baseline_metrics.csv
 │   └── synthetic/
 │
 ├── experiments/
 │
 ├── k8s/
+│   ├── deployment.yaml
+│   ├── hpa.yaml
+│   ├── kind-config.yaml
+│   ├── kube-state-metrics.yaml
 │   ├── metrics-server.yaml
-│   └── kube-state-metrics.yaml
+│   └── service.yaml
 │
 ├── models/
 │   └── xgboost/
+│       ├── will_degrade_15m_xgboost.json
+│       ├── will_degrade_30m_xgboost.json
+│       └── will_degrade_60m_xgboost.json
 │
 ├── monitoring/
 │   ├── prometheus/
@@ -806,8 +809,6 @@ wlcg-fault-lens/
 │       └── provisioning/
 │
 ├── reports/
-│   └── graph_feature_comparison/
-│       └── multi_seed/
 │
 ├── docs/
 │   └── screenshots/
@@ -828,7 +829,9 @@ wlcg-fault-lens/
 └── README.md
 ```
 
-The repository contains source code, experiment scripts, selected model artefacts, evaluation reports, deployment configurations, and documentation. Generated datasets and intermediate outputs are managed separately where appropriate.
+The repository contains source code, selected model artefacts, baseline metrics, experiment scripts, evaluation documentation, deployment configurations, and screenshots.
+
+Generated telemetry datasets and intermediate outputs are managed separately where appropriate and are not all committed to Git.
 
 ---
 
@@ -836,16 +839,16 @@ The repository contains source code, experiment scripts, selected model artefact
 
 ### Requirements
 
-- Python 3.10 or newer (CI tested on Python 3.11 and 3.13).
+- Python 3.11 or newer (CI tested on Python 3.11 and 3.13).
 - Git.
 - Docker Desktop (for containerised execution).
 - Kind and kubectl (for Kubernetes deployment).
 
 ### Clone the repository
 
-```bash
-git clone https://github.com/chinmayee-singh/cloudguard-wlcg.git wlcg-fault-lens
-cd wlcg-fault-lens
+```powershell
+git clone https://github.com/chinmayee-singh/cloudguard-wlcg.git
+cd cloudguard-wlcg
 ```
 
 ### Create a virtual environment
@@ -881,6 +884,28 @@ Open:
 - API documentation: http://localhost:8000/docs
 - OpenAPI schema: http://localhost:8000/openapi.json
 - Health check: http://localhost:8000/health
+
+### Runtime data and research reproducibility
+
+The repository includes the trained XGBoost model artefacts and baseline metrics required by the online prediction API.
+
+The `/predict` endpoint accepts feature records directly in the request. It does not require the offline `test_features.parquet` dataset.
+
+Generated telemetry datasets and intermediate research outputs are not committed to the repository.
+
+The offline feature-preparation workflow requires the synthetic `data/synthetic/link_telemetry_7d.parquet` dataset.
+
+After obtaining or generating this input dataset, prepare the chronological feature splits using:
+
+```powershell
+python -m wlcg_fault_lens.evaluation.prepare_dataset
+```
+
+This generates the processed training, validation, and test datasets under `data/processed/`.
+
+Offline evaluation, batch operational-alert generation, and complete experiment reproduction require their respective input datasets.
+
+The online API runtime and offline research workflows therefore have different data requirements.
 
 ---
 
