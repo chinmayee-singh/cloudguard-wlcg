@@ -22,6 +22,11 @@ dependencies = [
     "prometheus-client==0.26.0"
 ]
 
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0"
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["wlcg_fault_lens*"]
