@@ -1,0 +1,32 @@
+{
+  "affected_service": "storage_site_01",
+  "host_infrastructure_node": "SE-T0-001",
+  "max_hops": 2,
+  "impacted_services": [
+    "authentication",
+    "monitoring",
+    "storage_site_01"
+  ],
+  "impacted_infrastructure": [
+    "LINK-0001",
+    "LINK-0002",
+    "LINK-0003",
+    "LINK-0004",
+    "LINK-0005",
+    "LINK-0006",
+    "LINK-0007",
+    "LINK-0008",
+    "LINK-0009",
+    "LINK-0010",
+    "SE-T0-001",
+    "T0-001"
+  ],
+  "impacted_service_count": 3,
+  "impacted_infrastructure_count": 12,
+  "infrastructure_type_counts": {
+    "network_link": 10,
+    "storage_endpoint": 1,
+    "site": 1
+  },
+  "synthetic_mapping": true
+}

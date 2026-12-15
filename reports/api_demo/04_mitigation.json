@@ -1,0 +1,33 @@
+{
+  "affected_service": "storage_site_01",
+  "host_infrastructure_node": "SE-T0-001",
+  "strategy": "host_isolation",
+  "max_hops": 2,
+  "baseline_impacted_infrastructure": [
+    "SE-T0-001",
+    "T0-001"
+  ],
+  "mitigated_impacted_infrastructure": [
+    "SE-T0-001"
+  ],
+  "baseline_impacted_services": [
+    "storage_site_01"
+  ],
+  "mitigated_impacted_services": [
+    "storage_site_01"
+  ],
+  "baseline_infrastructure_count": 2,
+  "mitigated_infrastructure_count": 1,
+  "infrastructure_nodes_avoided": 1,
+  "blast_radius_reduction_pct": 50.0,
+  "baseline_service_count": 1,
+  "mitigated_service_count": 1,
+  "services_no_longer_reachable": [],
+  "services_no_longer_reachable_count": 0,
+  "edges_removed": 1,
+  "original_edge_count": 754,
+  "remaining_edge_count": 753,
+  "connected_components_after": 2,
+  "mitigation": "host_isolation",
+  "synthetic_mapping": true
+}
