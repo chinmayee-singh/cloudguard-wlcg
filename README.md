@@ -1,4 +1,4 @@
-# CloudGuard-WLCG
+﻿# CloudGuard-WLCG
 
 **A reproducible research prototype for fault prediction, security anomaly detection, incident correlation, and graph-based resilience analysis in WLCG-inspired distributed infrastructure.**
 
@@ -14,6 +14,33 @@
 **Repository:** https://github.com/chinmayee-singh/cloudguard-wlcg
 
 > **Research disclaimer:** CloudGuard-WLCG is an independent research prototype evaluated using synthetic, WLCG-inspired infrastructure and telemetry. It is not an official CERN or WLCG project, is not connected to production WLCG infrastructure, and has not been validated using operational WLCG data.
+
+---
+
+## Table of Contents
+
+1. [Overview](#1-overview)
+2. [System Architecture](#2-system-architecture)
+3. [Key Components](#3-key-components)
+4. [Synthetic Infrastructure](#4-synthetic-infrastructure)
+5. [Fault Prediction](#5-fault-prediction)
+6. [Graph-Derived Neighbour Telemetry Features](#6-graph-derived-neighbour-telemetry-features)
+7. [Cross-Seed and Cross-Topology Evaluation](#7-cross-seed-and-cross-topology-evaluation)
+8. [Security Anomaly Detection](#8-security-anomaly-detection)
+9. [Incident Correlation](#9-incident-correlation)
+10. [Graph Impact and Mitigation Analysis](#10-graph-impact-and-mitigation-analysis)
+11. [Containerisation and Kubernetes](#11-containerisation-and-kubernetes)
+12. [Monitoring and Observability](#12-monitoring-and-observability)
+13. [Technology Stack](#13-technology-stack)
+14. [Project Structure](#14-project-structure)
+15. [Installation and Local Execution](#15-installation-and-local-execution)
+16. [Docker Deployment](#16-docker-deployment)
+17. [API Endpoints](#17-api-endpoints)
+18. [Testing and Continuous Integration](#18-testing-and-continuous-integration)
+19. [Research Limitations](#19-research-limitations)
+20. [Future Work](#20-future-work)
+21. [Acknowledgements](#21-acknowledgements)
+22. [License](#license)
 
 ---
 
@@ -35,6 +62,17 @@ The project combines synthetic infrastructure simulation, machine-learning basel
 ### Research question
 
 **How can topology-aware prediction, anomaly detection, and graph-based analysis help evaluate fault propagation and resilience in WLCG-inspired distributed infrastructure?**
+
+### Project objectives
+
+1. Construct a reproducible synthetic representation of a hierarchical distributed computing infrastructure.
+2. Evaluate multi-horizon network degradation prediction.
+3. Investigate whether graph-derived neighbour telemetry features provide additional predictive information.
+4. Evaluate security anomaly detection using synthetic security events.
+5. Compare graph-aware incident correlation with a time-only baseline.
+6. Estimate infrastructure impact and evaluate mitigation strategies using dependency graphs.
+7. Expose core functionality through a REST API.
+8. Demonstrate containerisation, orchestration, autoscaling, and observability in a local environment.
 
 ---
 
@@ -78,13 +116,9 @@ The architecture separates the research pipeline from the service and infrastruc
 
 Graph-derived neighbour telemetry features are evaluated as additional XGBoost inputs. The implementation does not use a graph neural network.
 
----
+### Research and evaluation screenshots
 
-## Project Screenshots
-
-The following figures and screenshots illustrate the synthetic infrastructure, experimental results, deployment, and monitoring components.
-
-### Research and evaluation
+The following figures illustrate the synthetic infrastructure, experimental results, and evaluation components.
 
 ![WLCG-inspired topology](docs/screenshots/06-wlcg-topology.png)
 
@@ -100,7 +134,7 @@ The following figures and screenshots illustrate the synthetic infrastructure, e
 
 ![Mitigation by service](docs/screenshots/12-mitigation-by-service.png)
 
-### Deployment and monitoring
+### Deployment screenshots
 
 ![CloudGuard API](docs/screenshots/cloudguard-api.png)
 
@@ -197,6 +231,24 @@ The following results correspond to the primary seed-42 experiment.
 The results indicate stronger predictive performance at shorter forecasting horizons, with performance declining as the prediction window increases.
 
 These results are specific to the synthetic data-generation and evaluation setup. They should not be interpreted as expected performance on real WLCG telemetry.
+
+### Operational prediction API
+
+The trained XGBoost models are exposed through the FastAPI `/predict` endpoint.
+
+The endpoint supports:
+
+- `will_degrade_15m`
+- `will_degrade_30m`
+- `will_degrade_60m`
+
+It accepts feature records directly in the request and returns prediction probabilities, decision thresholds, operational alert status, and severity.
+
+The live endpoint was tested successfully for all three forecasting horizons, with HTTP 200 responses.
+
+A prediction below its configured threshold is classified as normal rather than generating an operational alert.
+
+The API response explicitly identifies the synthetic-data limitation. These predictions are not validated for production WLCG operations.
 
 ---
 
@@ -564,7 +616,7 @@ kubectl get hpa -w
 
 HPA controls the Deployment replica count while it is active. Avoid running manual `kubectl scale` tests simultaneously.
 
-During local validation, the HPA scaled the API from two to four replicas under CPU load and returned to two replicas after the load was removed.
+The local demonstration verified scaling from two to four replicas under CPU load, followed by a return to two replicas after the load was removed.
 
 Autoscaling behaviour depends on workload and available CPU metrics; ordinary health-check traffic does not necessarily trigger scaling.
 
@@ -629,7 +681,12 @@ A separate Kubernetes-aware configuration also scrapes Kubernetes state metrics 
 
 Grafana provides a dashboard for observing API activity and application performance.
 
-The current dashboard focuses on application observability, including HTTP request and duration metrics.
+The current dashboard focuses on application observability, including:
+
+- HTTP request rate.
+- API request latency.
+- Request count by endpoint.
+- HTTP status codes.
 
 Kubernetes state metrics are collected separately and can support future dashboard extensions.
 
@@ -757,7 +814,7 @@ The application metrics target was verified in the standard Compose configuratio
 ## 14. Project Structure
 
 ```text
-cloudguard-wlcg/
+wlcg-fault-lens/
 │
 ├── .github/
 │   └── workflows/
@@ -767,7 +824,11 @@ cloudguard-wlcg/
 │   └── wlcg_fault_lens/
 │       ├── api/
 │       ├── evaluation/
+│       │   ├── graph_feature_comparison.py
+│       │   ├── graph_feature_multiseed.py
+│       │   └── graph_feature_multiseed_extend.py
 │       ├── features/
+│       │   └── graph.py
 │       ├── fault_injection/
 │       ├── impact_analysis/
 │       ├── incident_correlation/
@@ -781,18 +842,17 @@ cloudguard-wlcg/
 ├── data/
 │   ├── raw/
 │   ├── processed/
-│   │   └── xgboost_baseline_metrics.csv
 │   └── synthetic/
 │
 ├── experiments/
 │
 ├── k8s/
 │   ├── deployment.yaml
+│   ├── service.yaml
 │   ├── hpa.yaml
 │   ├── kind-config.yaml
-│   ├── kube-state-metrics.yaml
 │   ├── metrics-server.yaml
-│   └── service.yaml
+│   └── kube-state-metrics.yaml
 │
 ├── models/
 │   └── xgboost/
@@ -809,6 +869,8 @@ cloudguard-wlcg/
 │       └── provisioning/
 │
 ├── reports/
+│   └── graph_feature_comparison/
+│       └── multi_seed/
 │
 ├── docs/
 │   └── screenshots/
@@ -829,9 +891,7 @@ cloudguard-wlcg/
 └── README.md
 ```
 
-The repository contains source code, selected model artefacts, baseline metrics, experiment scripts, evaluation documentation, deployment configurations, and screenshots.
-
-Generated telemetry datasets and intermediate outputs are managed separately where appropriate and are not all committed to Git.
+The repository contains source code, experiment scripts, selected model artefacts, evaluation reports, deployment configurations, and documentation. Generated datasets and intermediate outputs are managed separately where appropriate.
 
 ---
 
@@ -839,7 +899,7 @@ Generated telemetry datasets and intermediate outputs are managed separately whe
 
 ### Requirements
 
-- Python 3.11 or newer (CI tested on Python 3.11 and 3.13).
+- Python 3.11 or newer (CI tested on Python 3.11 and 3.13; this matches the `requires-python` setting in `pyproject.toml`).
 - Git.
 - Docker Desktop (for containerised execution).
 - Kind and kubectl (for Kubernetes deployment).
@@ -847,8 +907,8 @@ Generated telemetry datasets and intermediate outputs are managed separately whe
 ### Clone the repository
 
 ```powershell
-git clone https://github.com/chinmayee-singh/cloudguard-wlcg.git
-cd cloudguard-wlcg
+git clone https://github.com/chinmayee-singh/cloudguard-wlcg.git wlcg-fault-lens
+cd wlcg-fault-lens
 ```
 
 ### Create a virtual environment
@@ -885,27 +945,21 @@ Open:
 - OpenAPI schema: http://localhost:8000/openapi.json
 - Health check: http://localhost:8000/health
 
-### Runtime data and research reproducibility
+### Runtime artefacts and offline research data
 
-The repository includes the trained XGBoost model artefacts and baseline metrics required by the online prediction API.
+The repository tracks the three trained XGBoost model files and the baseline metrics CSV required by the live `/predict` endpoint. The endpoint receives feature records in the request; it does not load `test_features.parquet` for live inference.
 
-The `/predict` endpoint accepts feature records directly in the request. It does not require the offline `test_features.parquet` dataset.
+Generated telemetry datasets and intermediate Parquet files are not committed to the repository. The offline feature-preparation module, `wlcg_fault_lens.evaluation.prepare_dataset`, expects the input file `data/synthetic/link_telemetry_7d.parquet` to exist before it is run. It then creates chronological train, validation, and test feature datasets under `data/processed/`. This module prepares features; it does not generate the raw telemetry input.
 
-Generated telemetry datasets and intermediate research outputs are not committed to the repository.
+The standalone batch operational-alert workflow also expects `data/processed/test_features.parquet`. These generated datasets are not required to start the API or to use live `/predict` requests, but they are required for the corresponding offline evaluation and batch workflows.
 
-The offline feature-preparation workflow requires the synthetic `data/synthetic/link_telemetry_7d.parquet` dataset.
+The raw telemetry-generation workflow must be run separately to create the seven-day input dataset. Do not interpret the feature-preparation command as a complete end-to-end data-generation pipeline.
 
-After obtaining or generating this input dataset, prepare the chronological feature splits using:
+To prepare feature datasets after the raw input has been generated, run from the repository root:
 
 ```powershell
 python -m wlcg_fault_lens.evaluation.prepare_dataset
 ```
-
-This generates the processed training, validation, and test datasets under `data/processed/`.
-
-Offline evaluation, batch operational-alert generation, and complete experiment reproduction require their respective input datasets.
-
-The online API runtime and offline research workflows therefore have different data requirements.
 
 ---
 
@@ -980,6 +1034,22 @@ For Kubernetes-aware Prometheus monitoring, use the separate Kind overlay descri
 
 Interactive request and response schemas are available through the Swagger UI at `/docs`.
 
+### Live API verification
+
+The `/predict` endpoint was tested using feature records from the processed test dataset.
+
+All three supported forecasting horizons returned successful HTTP 200 responses:
+
+- `will_degrade_15m`
+- `will_degrade_30m`
+- `will_degrade_60m`
+
+The test confirmed that the API could load the corresponding model, process the supplied feature record, and return prediction probabilities and decision thresholds.
+
+The observed sample returned no operational alert because its predicted probabilities were below the respective decision thresholds. This is a sample-level API demonstration, not an estimate of overall model performance.
+
+The API also exposes synthetic security detection, graph impact analysis, mitigation evaluation, and incident correlation through separate endpoints.
+
 ---
 
 ## 18. Testing and Continuous Integration
@@ -1010,6 +1080,8 @@ GitHub Actions runs the automated test suite across:
 The workflow runs on pushes and pull requests targeting the `main` branch.
 
 [View GitHub Actions](https://github.com/chinmayee-singh/cloudguard-wlcg/actions)
+
+The repository also underwent a fresh-clone installation audit, including editable installation, dependency validation, and automated test execution.
 
 ---
 
