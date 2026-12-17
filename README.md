@@ -1,4 +1,5 @@
-﻿# CloudGuard-WLCG
+﻿
+# CloudGuard-WLCG
 
 **A reproducible research prototype for fault prediction, security anomaly detection, incident correlation, and graph-based resilience analysis in WLCG-inspired distributed infrastructure.**
 
@@ -232,6 +233,14 @@ The results indicate stronger predictive performance at shorter forecasting hori
 
 These results are specific to the synthetic data-generation and evaluation setup. They should not be interpreted as expected performance on real WLCG telemetry.
 
+### Interpretation of prediction results
+
+The high 15-minute PR-AUC reflects the relationship between the generated telemetry signals and the synthetic fault labels in this experiment.
+
+The chronological evaluation split and exclusion of future-state information from model inputs are intended to reduce temporal leakage.
+
+However, strong performance on this synthetic dataset does not establish equivalent predictive performance on real infrastructure. The model's effectiveness would need to be evaluated using representative operational telemetry and independently validated fault labels.
+
 ### Operational prediction API
 
 The trained XGBoost models are exposed through the FastAPI `/predict` endpoint.
@@ -405,6 +414,14 @@ The mitigation experiments compare:
 - No mitigation.
 - Host isolation.
 - Service isolation.
+
+### Impact analysis assumptions
+
+The current impact-analysis implementation uses an undirected, unweighted connectivity representation to estimate reachability and infrastructure impact.
+
+It does not model directional routing, link capacity, bandwidth constraints, routing policies, failure probabilities, recovery time, or measured operational service health.
+
+Consequently, affected-node counts and blast-radius measurements are graph-based simulation estimates. They should not be interpreted as predictions of real service outages or recovery behaviour.
 
 ### Resilience benchmark
 
@@ -869,8 +886,14 @@ wlcg-fault-lens/
 │       └── provisioning/
 │
 ├── reports/
-│   └── graph_feature_comparison/
-│       └── multi_seed/
+│   ├── graph_feature_comparison/
+│   │   └── multi_seed/
+│   └── api_demo/
+│       ├── 01_prediction.json
+│       ├── 02_security.json
+│       ├── 03_impact.json
+│       ├── 04_mitigation.json
+│       └── 05_correlation.json
 │
 ├── docs/
 │   └── screenshots/
@@ -887,6 +910,7 @@ wlcg-fault-lens/
 ├── pyproject.toml
 ├── requirements.txt
 ├── requirements-dev.txt
+├── demo_api.py
 ├── CROSS_SEED_EVALUATION.md
 └── README.md
 ```
@@ -1050,6 +1074,63 @@ The observed sample returned no operational alert because its predicted probabil
 
 The API also exposes synthetic security detection, graph impact analysis, mitigation evaluation, and incident correlation through separate endpoints.
 
+### Reproducible end-to-end API demonstration
+
+The repository includes `demo_api.py`, a script that exercises the main API workflows and saves their responses as JSON files.
+
+The demonstration covers:
+
+1. Operational fault prediction through `/predict`.
+2. Security anomaly detection through `/security/detect`.
+3. Infrastructure impact analysis through `/impact`.
+4. Mitigation evaluation through `/mitigation`.
+5. Incident correlation through `/correlate`.
+
+The resulting API responses are stored under:
+
+```text
+reports/api_demo/
+├── 01_prediction.json
+├── 02_security.json
+├── 03_impact.json
+├── 04_mitigation.json
+└── 05_correlation.json
+```
+
+#### Run the demonstration
+
+First, ensure the required processed test dataset and synthetic security inputs are available.
+
+Start the API from the repository root:
+
+```powershell
+uvicorn wlcg_fault_lens.api.main:app --host 127.0.0.1 --port 8000
+```
+
+Open a second PowerShell terminal, activate the project environment, and run:
+
+```powershell
+python demo_api.py
+```
+
+The script sends requests to the running API and writes the corresponding JSON responses to `reports/api_demo/`.
+
+#### Important interpretation of prediction results
+
+The demonstration deliberately selects the 100 records with the highest predicted degradation probabilities from the processed test dataset.
+
+This creates a high-risk sample for demonstrating API alert handling. It is not a representative sample of the complete test population.
+
+Consequently, the alert count in this demonstration must not be interpreted as:
+
+- The overall alert rate.
+- Model precision or recall.
+- A false-positive rate.
+- Expected production alert volume.
+- Evidence of real WLCG operational performance.
+
+The demonstration verifies the end-to-end API workflow and response generation. It is separate from the model evaluation results reported in Section 5.
+
 ---
 
 ## 18. Testing and Continuous Integration
@@ -1093,7 +1174,7 @@ The following limitations are important when interpreting the results:
 2. **No production integration:** The project has not been deployed on or connected to real WLCG infrastructure.
 3. **Experiment-specific evaluation coverage:** The graph-feature comparison uses 15 seeds, while other experiments use different seed counts. The two-seed prediction cross-seed experiment remains an initial robustness check, not broad evidence of generalisation.
 4. **Simulator assumptions:** Results depend on the topology generator, fault-generation process, and event distributions.
-5. **Graph-based impact proxies:** Reachability and blast-radius measurements do not fully represent operational service health.
+5. **Graph-based impact proxies:** Impact analysis uses an undirected, unweighted connectivity abstraction. Reachability and blast-radius measurements do not model routing direction, link capacity, bandwidth, recovery time, or measured operational service health.
 6. **Correlation is not causation:** Incident associations do not establish causal relationships.
 7. **No operational validation:** Performance and mitigation results require validation against realistic operational data before practical deployment.
 8. **Local infrastructure testing:** Docker, Kind, and monitoring integrations have been tested in a local environment, not at production scale.
